@@ -1,0 +1,177 @@
+import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import javax.swing.*;
+
+public class Calculator extends JFrame implements ActionListener {
+
+    private final JTextField display;
+    private double firstNumber = 0;
+    private String operator = "";
+    private boolean isNewInput = true;
+
+    public Calculator() {
+        setTitle("Calculator");
+        setSize(320, 440);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+        setLayout(new BorderLayout(8, 8));
+
+        // Top display area
+        display = new JTextField("0");
+        display.setEditable(false);
+        display.setHorizontalAlignment(JTextField.RIGHT);
+        display.setFont(new Font("Segoe UI", Font.BOLD, 34));
+        display.setBorder(BorderFactory.createEmptyBorder(16, 12, 16, 12));
+        add(display, BorderLayout.NORTH);
+
+        // Windows Standard layout button panel (5 rows x 4 cols)
+        JPanel panel = new JPanel(new GridLayout(5, 4, 6, 6));
+        panel.setBorder(BorderFactory.createEmptyBorder(0, 10, 10, 10));
+
+        String[] buttons = {
+            "CE",  "C", "<-", "/",
+            "7",   "8", "9",  "*",
+            "4",   "5", "6",  "-",
+            "1",   "2", "3",  "+",
+            "+/-", "0", ".",  "="
+        };
+
+        for (String label : buttons) {
+            JButton button = new JButton(label);
+            button.setFont(new Font("Segoe UI", Font.PLAIN, 18));
+            button.setFocusPainted(false);
+            button.addActionListener(this);
+            panel.add(button);
+        }
+
+        add(panel, BorderLayout.CENTER);
+        setVisible(true);
+    }
+
+    @Override
+    public void actionPerformed(ActionEvent e) {
+        String command = e.getActionCommand();
+
+        if (command.matches("[0-9]")) {
+            if (isNewInput || display.getText().equals("0")) {
+                display.setText(command);
+                isNewInput = false;
+            } else {
+                display.setText(display.getText() + command);
+            }
+        } else if (command.equals(".")) {
+            if (isNewInput || display.getText().equals("Error")) {
+                display.setText("0.");
+                isNewInput = false;
+            } else if (!display.getText().contains(".")) {
+                display.setText(display.getText() + ".");
+            }
+        } else if (command.equals("CE")) {
+            display.setText("0");
+            isNewInput = true;
+        } else if (command.equals("C")) {
+            display.setText("0");
+            firstNumber = 0;
+            operator = "";
+            isNewInput = true;
+        } else if (command.equals("<-")) {
+            if (isNewInput || display.getText().equals("Error")) {
+                return;
+            }
+            String text = display.getText();
+            if (text.length() <= 1 || (text.length() == 2 && text.startsWith("-"))) {
+                display.setText("0");
+                isNewInput = true;
+            } else {
+                display.setText(text.substring(0, text.length() - 1));
+            }
+        } else if (command.equals("+/-")) {
+            String text = display.getText();
+            if (text.equals("Error") || text.equals("0") || text.equals("0.")) {
+                return;
+            }
+            if (text.startsWith("-")) {
+                display.setText(text.substring(1));
+            } else {
+                display.setText("-" + text);
+            }
+        } else if (command.equals("=")) {
+            if (!operator.isEmpty()) {
+                calculate();
+            }
+        } else {
+            // Basic arithmetic operators (+, -, *, /)
+            if (display.getText().equals("Error")) {
+                return;
+            }
+            if (!operator.isEmpty() && !isNewInput) {
+                if (!calculate()) {
+                    return;
+                }
+            }
+            firstNumber = Double.parseDouble(display.getText());
+            operator = command;
+            isNewInput = true;
+        }
+    }
+
+    private boolean calculate() {
+        double secondNumber;
+        try {
+            secondNumber = Double.parseDouble(display.getText());
+        } catch (NumberFormatException ex) {
+            return false;
+        }
+
+        double result;
+        switch (operator) {
+            case "+":
+                result = firstNumber + secondNumber;
+                break;
+            case "-":
+                result = firstNumber - secondNumber;
+                break;
+            case "*":
+                result = firstNumber * secondNumber;
+                break;
+            case "/":
+                if (secondNumber == 0) {
+                    display.setText("Error");
+                    firstNumber = 0;
+                    operator = "";
+                    isNewInput = true;
+                    return false;
+                }
+                result = firstNumber / secondNumber;
+                break;
+            default:
+                return true;
+        }
+
+        if (result == 0) {
+            result = 0; // Prevents displaying -0.0
+        }
+
+        display.setText(formatNumber(result));
+        firstNumber = result;
+        operator = "";
+        isNewInput = true;
+        return true;
+    }
+
+    private String formatNumber(double number) {
+        if (number == Math.rint(number) && Math.abs(number) < 1e15) {
+            return String.valueOf((long) number);
+        }
+        return String.valueOf(number);
+    }
+
+    public static void main(String[] args) {
+        try {
+            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+        } catch (Exception ignored) {
+        }
+        SwingUtilities.invokeLater(Calculator::new);
+    }
+}
