@@ -1,13 +1,15 @@
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import javax.swing.*;
 
 public class Calculator extends JFrame implements ActionListener {
 
     private final JTextField display;
     private final DefaultListModel<String> historyModel;
-    private double firstNumber = 0;
+    private BigDecimal firstNumber = BigDecimal.ZERO;
     private String operator = "";
     private boolean isNewInput = true;
 
@@ -103,7 +105,7 @@ public class Calculator extends JFrame implements ActionListener {
             isNewInput = true;
         } else if (command.equals("C")) {
             display.setText("0");
-            firstNumber = 0;
+            firstNumber = BigDecimal.ZERO;
             operator = "";
             isNewInput = true;
         } else if (command.equals("<-")) {
@@ -141,47 +143,43 @@ public class Calculator extends JFrame implements ActionListener {
                     return;
                 }
             }
-            firstNumber = Double.parseDouble(display.getText());
+            firstNumber = new BigDecimal(display.getText());
             operator = command;
             isNewInput = true;
         }
     }
 
     private boolean calculate() {
-        double secondNumber;
+        BigDecimal secondNumber;
         try {
-            secondNumber = Double.parseDouble(display.getText());
+            secondNumber = new BigDecimal(display.getText());
         } catch (NumberFormatException ex) {
             return false;
         }
 
-        double result;
+        BigDecimal result;
         switch (operator) {
             case "+":
-                result = firstNumber + secondNumber;
+                result = firstNumber.add(secondNumber);
                 break;
             case "-":
-                result = firstNumber - secondNumber;
+                result = firstNumber.subtract(secondNumber);
                 break;
             case "*":
-                result = firstNumber * secondNumber;
+                result = firstNumber.multiply(secondNumber);
                 break;
             case "/":
-                if (secondNumber == 0) {
+                if (secondNumber.compareTo(BigDecimal.ZERO) == 0) {
                     display.setText("Error");
-                    firstNumber = 0;
+                    firstNumber = BigDecimal.ZERO;
                     operator = "";
                     isNewInput = true;
                     return false;
                 }
-                result = firstNumber / secondNumber;
+                result = firstNumber.divide(secondNumber, 15, RoundingMode.HALF_UP);
                 break;
             default:
                 return true;
-        }
-
-        if (result == 0) {
-            result = 0; // Prevents displaying -0.0
         }
 
         String formattedResult = formatNumber(result);
@@ -190,17 +188,17 @@ public class Calculator extends JFrame implements ActionListener {
         historyModel.add(0, entry);
 
         display.setText(formattedResult);
-        firstNumber = result;
+        firstNumber = new BigDecimal(formattedResult);
         operator = "";
         isNewInput = true;
         return true;
     }
 
-    private String formatNumber(double number) {
-        if (number == Math.rint(number) && Math.abs(number) < 1e15) {
-            return String.valueOf((long) number);
+    private String formatNumber(BigDecimal number) {
+        if (number.compareTo(BigDecimal.ZERO) == 0) {
+            return "0";
         }
-        return String.valueOf(number);
+        return number.stripTrailingZeros().toPlainString();
     }
 
     public static void main(String[] args) {
