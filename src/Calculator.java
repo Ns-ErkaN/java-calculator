@@ -12,7 +12,7 @@ public class Calculator extends JFrame implements ActionListener {
     private boolean isNewInput = true;
 
     public Calculator() {
-        setTitle("Calculator");
+        setTitle("Calculator - Standard");
         setSize(540, 440);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
